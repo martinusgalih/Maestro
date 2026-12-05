@@ -1020,6 +1020,12 @@ internal class YamlCommandReaderTest {
 
     @TempDir lateinit var dir: Path
 
+    @Test
+    fun `a bare command list is rejected when read as a flow`() {
+        val error = assertThrows(SyntaxError::class.java) { readFlow("- tapOn: \"General\"") }
+        assertThat(error).hasMessageThat().contains("Config Section Required")
+    }
+
     private fun readFlow(yaml: String): List<MaestroCommand> {
         val flowPath = dir.resolve("flow.yaml")
         flowPath.writeText(yaml)

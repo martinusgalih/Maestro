@@ -12,9 +12,24 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import maestro.cli.mcp.McpMaestroSessionManager
+import maestro.orchestra.TapOnElementCommand
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.io.path.writeText
 
 class RunToolTest {
+
+    @Test
+    fun `inline yaml from the tool description parses without a config section`(@TempDir dir: Path) {
+        val flow = dir.resolve("inline.yaml")
+        flow.writeText("- tapOn: \"General\"")
+
+        val commands = RunTool.parseInlineCommands(flow)
+
+        assertThat(commands.map { it.asCommand() }).hasSize(1)
+        assertThat(commands.single().asCommand()).isInstanceOf(TapOnElementCommand::class.java)
+    }
 
     @Test
     fun `parse accepts inline yaml mode`() {

@@ -577,6 +577,29 @@ object MaestroFlowParser {
         }
     }
 
+    /**
+     * Parses a bare command list (a snippet with no config section) using [appId], the same way
+     * [YamlCommandReader.readSingleCommand] parses one command.
+     */
+    fun parseCommandList(flowPath: Path, appId: String, flow: String, scope: FileAccessScope): List<MaestroCommand> {
+        val ctx = parseContextFor(flow, flowPath)
+        MAPPER.createParser(flow).use { parser ->
+            try {
+                val resolution = ResolutionContext(flowPath = flowPath, appId = appId, scope = scope)
+                return parseCommands(parser, ctx).flatMap { it.toCommands(resolution) }
+            } catch (e: Throwable) {
+                throw wrapException(e, parser, flowPath, flow)
+            }
+        }
+    }
+
+    /** True when [flow]'s first token is a sequence, i.e. it is a bare command list with no config section. */
+    fun isCommandList(flow: String): Boolean = try {
+        MAPPER.createParser(flow).use { it.nextToken() == JsonToken.START_ARRAY }
+    } catch (e: Exception) {
+        false
+    }
+
     fun parseConfigOnly(flowPath: Path, flow: String, scope: FileAccessScope): YamlConfig {
         val ctx = parseContextFor(flow, flowPath)
         MAPPER.createParser(flow).use { parser ->

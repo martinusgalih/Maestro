@@ -7,6 +7,7 @@ import kotlinx.serialization.json.*
 import maestro.cli.mcp.McpMaestroSessionManager
 import maestro.cli.mcp.viewer.McpViewerOrchestra
 import maestro.cli.util.WorkingDirectory
+import maestro.orchestra.MaestroCommand
 import maestro.orchestra.Orchestra
 import maestro.orchestra.util.Env.withDefaultEnvVars
 import maestro.orchestra.util.Env.withEnv
@@ -150,6 +151,13 @@ object RunTool {
         required = listOf("device_id"),
     )
 
+    /**
+     * Parses the `yaml` argument. A bare command list is a snippet and needs no config section;
+     * a full flow keeps its config section.
+     */
+    internal fun parseInlineCommands(flowPath: Path): List<MaestroCommand> =
+        YamlCommandReader.readCommandsOrSnippet(flowPath)
+
     private fun runInline(
         deviceId: String,
         orchestra: Orchestra,
@@ -160,7 +168,7 @@ object RunTool {
         val tempFile = Files.createTempFile("maestro-flow", ".yaml").toFile()
         return try {
             tempFile.writeText(yaml)
-            val commands = YamlCommandReader.readCommands(tempFile.toPath())
+            val commands = parseInlineCommands(tempFile.toPath())
             val finalEnv = envWithShell.withDefaultEnvVars(tempFile, deviceId)
             runBlocking { orchestra.runFlow(commands.withEnv(finalEnv)) }
             RunResult(

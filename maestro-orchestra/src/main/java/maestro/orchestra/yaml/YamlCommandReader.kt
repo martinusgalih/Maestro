@@ -56,6 +56,19 @@ object YamlCommandReader {
         MaestroFlowParser.parseCommand(flowPath, appId, command, FileAccessScope.everything)
     }
 
+    /**
+     * Reads an inline snippet. A bare command list has no config section, so it is parsed with
+     * [SNIPPET_APP_ID]; anything else is read as a flow file, exactly as [readCommands] does.
+     */
+    fun readCommandsOrSnippet(flowPath: Path, scope: FileAccessScope = FileAccessScope.everything): List<MaestroCommand> = mapParsingErrors(flowPath) {
+        val flow = flowPath.readText()
+        if (MaestroFlowParser.isCommandList(flow)) {
+            MaestroFlowParser.parseCommandList(flowPath, SNIPPET_APP_ID, flow, scope)
+        } else {
+            MaestroFlowParser.parseFlow(flowPath, flow, scope)
+        }
+    }
+
     fun readConfig(flowPath: Path, scope: FileAccessScope = FileAccessScope.everything) = mapParsingErrors(flowPath) {
         val flow = flowPath.readText()
         MaestroFlowParser.parseConfigOnly(flowPath, flow, scope)
